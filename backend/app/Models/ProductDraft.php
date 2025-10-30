@@ -55,4 +55,19 @@ class ProductDraft extends Model
     {
         return $this->belongsToMany(Molecule::class, 'product_molecules', 'product_id', 'molecule_id');
     }
+
+     public function syncMolecules(array $moleculeIds)
+    {
+        
+        $this->molecules()->sync($moleculeIds);
+
+        $names = $this->molecules()->pluck('molecule_name')->toArray();
+
+        $combination = implode(', ', $names);
+
+        $this->update(['combination' => $combination]);
+
+        return $this;
+    }
+
 }
