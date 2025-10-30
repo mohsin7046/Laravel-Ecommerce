@@ -13,7 +13,7 @@ class ProductPublished extends Model
     use HasFactory;
 
     protected $fillable = [
-        'product_name', 'ws_code', 'category_id', 'combination',
+        'product_name', 'ws_code', 'category_id', 'combination','product_draft_id',
         'is_assured', 'is_live', 'is_discontinued', 'is_active',
         'created_by_id', 'updated_by_id', 'deleted_at'
     ];
