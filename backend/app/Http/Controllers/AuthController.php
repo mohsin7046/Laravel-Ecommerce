@@ -2,75 +2,92 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Response\ApiResponse;
 use Illuminate\Http\Request;
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
+use Exception;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cookie;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
-
     public function register(Request $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
+        try {
+           $data = $request->validate([
+            'username' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6',
         ]);
 
         $data['password'] = Hash::make($data['password']);
+
         $user = User::create($data);
 
-        return response()->json(['message' => 'User registered successfully', 'user' => $user]);
+         return ApiResponse::successResponse('User registered successfully',$user);
+         
+        } catch (ValidationException $e) {
+            return ApiResponse::errorResponse($e);
+        }
+        catch (Exception $e) {
+            return ApiResponse::errorResponse($e);
+        }
+        
     }
 
-    
     public function login(Request $request)
     {
-        $data = $request->validate([
+        try {
+            $data = $request->validate([
             'email' => 'required|email',
             'password' => 'required'
         ]);
-
         $user = User::where('email', $data['email'])->first();
-
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
-
-        // 🔒 Create token and store in HttpOnly cookie
+        
         $token = $user->createToken('auth_token')->plainTextToken;
 
-        $cookie = cookie(
-            'auth_token',
-            $token,
-            60 * 24, // 1 day expiry
-            '/',     // path
-            null,    // domain (auto)
-            false,   // secure (true if using HTTPS)
-            true     // httpOnly ✅
-        );
+        $data = ['token' => $token,'user' => $user];
 
-        return response()
-            ->json(['message' => 'Login successful', 'user' => $user])
-            ->withCookie($cookie);
+         return ApiResponse::successResponse('Login successful',$data);
+
+        } catch (ValidationException $e) {
+            return ApiResponse::errorResponse($e);
+        } catch (Exception $e) {
+            return ApiResponse::errorResponse($e);
+        }
+        
     }
-
-    public function me(Request $request)
-    {
-        return response()->json($request->user());
-    }
-
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
 
-        // remove cookie
-        $cookie = Cookie::forget('auth_token');
+        try {
+             $token = null;
+        
+        $authorizationHeader = $request->header('Authorization');
 
-        return response()
-            ->json(['message' => 'Logged out successfully'])
-            ->withCookie($cookie);
+        if ($authorizationHeader && str_starts_with($authorizationHeader, 'Bearer ')) {
+            $token = substr($authorizationHeader, 7);
+        }
+        
+        if ($token) {
+            $accessToken = PersonalAccessToken::findToken($token);
+            if ($accessToken) {
+                $accessToken->delete(); 
+            }
+        }
+       
+        return ApiResponse::successResponse('Logged out successfully');
+
+        } catch (ValidationException $e) {
+            return ApiResponse::errorResponse($e);
+        } catch (Exception $e) {
+            return ApiResponse::errorResponse($e);
+        }
+        
+       
     }
 }

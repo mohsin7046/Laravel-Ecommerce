@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UserRequest;
 use App\Http\Resources\ApiResource;
+use App\Http\Response\ApiResponse;
 use App\Models\ProductDraft;
 use Exception;
 use Illuminate\Http\Request;
@@ -18,40 +19,31 @@ class ProductDraftController extends Controller
     {
         $this->draft = $draft;
     }
-    /**
-     * Display a listing of the resource.
-     */
-    public function index() {
-         try {
+
+    public function index()
+    {
+        try {
             $products = $this->draft
                 ->whereNull('deleted_at')
                 ->get();
 
             $data = ApiResource::collection($products);
 
-            return response()->json([
-                'message' => 'Product drafts fetched successfully',
-                'data' => $data,
-            ], 200);
+            return ApiResponse::successResponse('Product drafts fetched successfully',$data);
+
         } catch (Exception $e) {
-            return response()->json([
-                'error' => $e->getMessage(),
-            ], 500);
+            
+            return ApiResponse::errorResponse($e);
+
         }
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create(Request $request) {}
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
 
-        $product = $this->draft->create([
+        try {
+          $product = $this->draft->create([
             'product_name' => $request->product_name,
             'ws_code' => str_pad(rand(0, 99999), 5, '0', STR_PAD_LEFT),
             'category_id' => $request->category_id,
@@ -59,38 +51,35 @@ class ProductDraftController extends Controller
             'is_live' => $request->is_live ?? false,
             'is_discontinued' => $request->is_discontinued ?? false,
             'is_active' => $request->is_active ?? false,
-            'created_by_id' => 1
+            'created_by_id' => auth()->id()
         ]);
 
-        if ($request->has('molecules_id')) {
+        if ($request->filled('molecules_id')) {
             $product->syncMolecules($request->molecules_id);
         }
 
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $index => $image) {
-                $path = $image->store('product_images', 'public');
+        if ($request->has('images') && is_array($request->images)) {
+            foreach ($request->images as $index => $imageUrl) {
                 $product->images()->create([
-                    'image_url' => $path,
-                    'position' => $index,
+                    'image_url' => $imageUrl,
+                    'position'  => $index,
                 ]);
             }
         }
 
         $data = new ApiResource($product);
 
-        return response()->json([
-            'message' => 'Successfully created Product Draft',
-            'data' => $data,
-        ], 201);
+         return ApiResponse::successResponse('Successfully created Product Draft',$data);
+
+        }  catch (Exception $e) {
+            return ApiResponse::errorResponse($e);
+        }
     }
 
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $id)
     {
-      try {
+        try {
             $product = $this->draft
                 ->with(['images', 'molecules'])
                 ->where('id', $id)
@@ -99,93 +88,68 @@ class ProductDraftController extends Controller
 
             $data = new ApiResource($product);
 
-            return response()->json([
-                'message' => 'Product draft details fetched successfully',
-                'data' => $data,
-            ], 200);
+            return ApiResponse::successResponse('Product draft details fetched successfully',$data);
+
         } catch (Exception $e) {
-            return response()->json([
-                'error' => $e->getMessage(),
-            ], 500);
+           return ApiResponse::errorResponse($e);
         }
     }
 
-   
-    public function edit(string $id)
-    {
-        //
-    }
 
-  
     public function update(Request $request, string $id)
-{
-    try {
-          
-        $product = $this->draft->findOrFail($id);
+    {
+        try {
 
-        $product->update([
-            'product_name'    => $request->product_name ,
-            'category_id'     => $request->category_id,
-            'is_assured'      => $request->is_assured,
-            'is_live'         => $request->is_live,
-            'is_discontinued' => $request->is_discontinued,
-            'is_active'       => $request->is_active,
-            'updated_by_id'   => 1, 
-        ]);
+            $product = $this->draft->findOrFail($id);
 
-        if ($request->has('molecules_id')) {
+            $product->update([
+                'product_name'    => $request->product_name,
+                'category_id'     => $request->category_id,
+                'is_assured'      => $request->is_assured,
+                'is_live'         => $request->is_live,
+                'is_discontinued' => $request->is_discontinued,
+                'is_active'       => $request->is_active,
+                'updated_by_id'   => auth()->id(),
+            ]);
+
+             $product->molecules()->detach();
+
+             if ($request->filled('molecules_id')) {
             $product->syncMolecules($request->molecules_id);
         }
 
-   
-        if ($request->hasFile('images')) {
-        
-            foreach ($product->images as $img) {
-                Storage::disk('public')->delete($img->image_url);
-                $img->delete();
-            }
-            
-            foreach ($request->file('images') as $index => $image) {
-                $path = $image->store('product_images', 'public');
+        if ($request->has('images') && is_array($request->images)) {
+             $product->images()->delete();
+            foreach ($request->images as $index => $imageUrl) {
                 $product->images()->create([
-                    'image_url' => $path,
+                    'image_url' => $imageUrl,
                     'position'  => $index,
                 ]);
             }
         }
 
-        $product->load(['category', 'molecules', 'images']);
+            $product->load(['category', 'molecules', 'images']);
 
-        $data = new ApiResource($product);
+            $data = new ApiResource($product);
 
-        return response()->json([
-            'message' => 'Product Draft updated successfully',
-            'data' => $data,
-        ], 200);
+             return ApiResponse::successResponse('Product Draft updated successfully',$data);
 
-    } catch (Exception $e) {
-        return response()->json([
-            'error' => $e->getMessage(),
-        ], 500);
+        } catch (Exception $e) {
+            return ApiResponse::errorResponse($e);
+        }
     }
-}
 
-    /**
-     * Remove the specified resource from storage.
-     */
+
     public function destroy(string $id)
     {
         try {
             $product = $this->draft->findOrFail($id);
             $product->update(['deleted_at' => now()]);
 
-            return response()->json([
-                'message' => 'Product draft deleted successfully',
-            ], 200);
+            return ApiResponse::successResponse('Product draft deleted successfully');
+
         } catch (Exception $e) {
-            return response()->json([
-                'error' => $e->getMessage(),
-            ], 500);
+              return ApiResponse::errorResponse($e);
         }
     }
 }

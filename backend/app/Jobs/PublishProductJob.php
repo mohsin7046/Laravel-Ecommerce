@@ -2,8 +2,10 @@
 
 namespace App\Jobs;
 
+use App\Http\Response\ApiResponse;
 use App\Models\ProductDraft;
 use App\Models\ProductPublished;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -26,12 +28,10 @@ class PublishProductJob implements ShouldQueue
 
     public function handle(): void
     {
-         Log::info("PublishProductJob started", [
-        'draft_id' => $this->draftId,
-        'created_by_id' => $this->created_by_id,
-    ]);
+        try {
+            
         $draft = ProductDraft::find($this->draftId);
-
+ 
         if (!$draft) {
             Log::warning("Draft not found for ID: " . $this->draftId);
             return;
@@ -49,8 +49,12 @@ class PublishProductJob implements ShouldQueue
             'is_active'       => $draft->is_active,
             'created_by_id'   => $this->created_by_id,
         ]);
+              Log::info("Published product created for draft ID: " . $this->draftId);
         
-        Log::info("Published product created for draft ID: " . $this->draftId);
-
+        } catch (Exception $e) {
+            throw $e;
+        }
+        
     }
+
 }

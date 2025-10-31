@@ -18,11 +18,14 @@ class ApiResponse
     public static function errorResponse(Exception $e, int $defaultCode = 400): JsonResponse
     {
 
-        $message = $e->getCode() === 500 ? "Internal Server Error" : $e->getMessage();
+       $safeMessage = $e->getCode() === 500 ? 'An unexpected error occurred. Please try again later.' : $e->getMessage();
         
-            return response()->json([
-                'sucess' => false,
-                'message' => $message,
-            ], $e->getCode() ?: $defaultCode);
+        $httpStatus = is_int($e->getCode()) && $e->getCode() >= 100 && $e->getCode() < 600
+            ? $e->getCode()
+            : $defaultCode;
+        return new JsonResponse([
+            'success' => false,
+            'message' => $safeMessage,
+        ], $httpStatus);
     }
 }

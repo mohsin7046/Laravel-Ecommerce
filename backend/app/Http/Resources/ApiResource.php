@@ -18,7 +18,7 @@ class ApiResource extends JsonResource
 
             case $this->resource instanceof ProductDraft:
 
-                if ($request->is('api/product-drafts') && $request->method('POST')) {
+                if ($request->is('api/product-drafts') && $request->method() === 'POST') {
                     return [
                         'id'              => $this->id,
                         'product_name'    => $this->product_name,
@@ -34,7 +34,8 @@ class ApiResource extends JsonResource
                     ];
                 }
 
-                if ($request->is('api/product-drafts/*') && $request->method('PUT')) {
+                if ($request->is('api/product-drafts/*') && $request->method() === 'PUT') {
+                    info($request->method());
                     return [
                         'id'              => $this->id,
                         'product_name'    => $this->product_name,
@@ -50,7 +51,8 @@ class ApiResource extends JsonResource
                     ];
                 }
 
-                if ($request->is('api/product-drafts/*') && $request->method('GET')) {
+                if ($request->is('api/product-drafts/*') && $request->method() === 'GET') {
+                    info($request->method());
                     return [
                         'id'              => $this->id,
                         'product_name'    => $this->product_name,
@@ -60,7 +62,7 @@ class ApiResource extends JsonResource
                         'images' => $this->images->map(function ($image) {
                             return [
                                 'id' => $image->id,
-                                'url' => $image->url,
+                                'url' => $image->image_url,
                             ];
                         }),
                         'is_assured'      => $this->is_assured,
@@ -74,7 +76,7 @@ class ApiResource extends JsonResource
                     ];
                 }
 
-                if ($request->is('api/product-drafts/{id}') && $request->method('DELETE')) {
+                if ($request->is('api/product-drafts/{id}') && $request->method() === 'DELETE') {
                     return [
                         'id'              => $this->id,
                         'product_name'    => $this->product_name,
@@ -86,7 +88,7 @@ class ApiResource extends JsonResource
 
             case $this->resource instanceof ProductPublished:
 
-                if ($request->is('api/product-published') && $request->method('POST')) {
+                if ($request->is('api/product-published') && $request->method() === 'POST') {
                     return [
                         'id'                => $this->id,
                         'product_name'      => $this->product_name,
@@ -103,7 +105,7 @@ class ApiResource extends JsonResource
                     ];
                 }
 
-                if ($request->is('api/product-published/*') && $request->method('PUT')) {
+                if ($request->is('api/product-published/*') && $request->method() === 'PUT') {
                     return [
                         'id'                => $this->id,
                         'product_name'      => $this->product_name,
@@ -120,17 +122,17 @@ class ApiResource extends JsonResource
                     ];
                 }
 
-                if ($request->is('api/product-published/*') &&  $request->method('GET')) {
+                if ($request->is('api/product-published/*') &&  $request->method() === 'GET') {
                     return [
                         'id'                => $this->id,
                         'product_name'      => $this->product_name,
                         'product_draft_id'  => $this->product_draft_id,
                         'ws_code'           => $this->ws_code,
                         'category'          => optional($this->category)->category_name,
-                        'images' => $this->images->map(function ($image) {
+                        'images' => optional($this->draft->images)->map(function ($image) {
                             return [
                                 'id' => $image->id,
-                                'url' => $image->url,
+                                'url' => $image->image_url,
                             ];
                         }),
                         'combination'       => $this->combination,
@@ -146,7 +148,7 @@ class ApiResource extends JsonResource
                 }
 
 
-                if ($request->is('api/product-published/*') && $request->method('DELETE')) {
+                if ($request->is('api/product-published/*') && $request->method() === 'DELETE') {
                     return [
                         'id'              => $this->id,
                         'product_name'    => $this->product_name,
@@ -190,7 +192,7 @@ class ApiResource extends JsonResource
                 }
 
                 return [];
-                   
+
 
             case $this->resource instanceof Category:
 

@@ -6,19 +6,28 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Laravel\Scout\Searchable;
 
 class Molecule extends Model
 {
-    use HasFactory;
+    use HasFactory, Searchable;
 
-    protected $fillable = ['molecule_name', 'is_active', 'created_by_id', 'updated_by_id','deleted_at'];
+    protected $fillable = ['molecule_name', 'is_active', 'created_by_id', 'updated_by_id', 'deleted_at'];
 
     protected $casts = [
-    'created_at' => 'datetime:Y-m-d H:i:s',
-    'updated_at' => 'datetime:Y-m-d H:i:s',
-];
+        'created_at' => 'datetime:Y-m-d H:i:s',
+        'updated_at' => 'datetime:Y-m-d H:i:s',
+    ];
 
+    public function toSearchableArray(): array
+    {
+        return [
+            'molecule_name' => $this->molecule_name,
+            'is_active' => $this->is_active,
+        ];
+    }
 
+   
     public function productDrafts(): BelongsToMany
     {
         return $this->belongsToMany(ProductDraft::class, 'product_molecules', 'molecule_id', 'product_id');
@@ -29,7 +38,7 @@ class Molecule extends Model
         return $this->belongsToMany(ProductPublished::class, 'product_molecules', 'molecule_id', 'product_id');
     }
 
-     public function createdBy(): BelongsTo
+    public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by_id');
     }

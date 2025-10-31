@@ -127,7 +127,7 @@ class UserRequest extends FormRequest
 
           
             case $this->is('api/category/*'):
-                switch ($this->method()) {
+                switch ($this->method()) { 
                     
                     case 'GET':
                         return [
