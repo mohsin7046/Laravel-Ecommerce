@@ -2,50 +2,41 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CategoryRequest;
 use App\Http\Resources\ApiResource;
-use App\Http\Response\ApiResponse;
-use App\Models\Category;
+use App\Http\Services\CategoryService ;
+
 use Exception;
-use Illuminate\Http\Request;
+
 
 class CategoryController extends Controller
 {
      protected $categories;
 
-    public function __construct(Category $category)
+    public function __construct(CategoryService $category)
     {
+         parent::__construct(app('App\Constants\AppConstants'));
         $this->categories= $category;
     }
-   
-    public function index()
+
+    
+    public function show(CategoryRequest $request)
     {
         try {
-            $categories = $this->categories->whereNull('deleted_at')->get();
+ 
+            $id = $request->validated()['id'];
 
-            $data =  ApiResource::collection($categories);
-
-            return ApiResponse::successResponse("Category list fetched successfully", $data,200);
-
-        } catch (Exception $e) {
-            return ApiResponse::errorResponse($e, 500);
-        }
-    }
-
-    public function show(string $id)
-    {
-       try {
-            $category = $this->categories->where('id', $id)->whereNull('deleted_at')->firstOrFail();
+            $category = $this->categories->getCategoryById($id);
 
             $data = new ApiResource($category);
 
-
-            info($data->toArray(request()));
-            
-            return ApiResponse::successResponse("Category details fetched successfully", $data,200);
-
+            return $this->successResponse(
+                $this->constants::CATEGORY_FETCH_SUCCESS,
+                $data,
+                $this->constants::HTTP_OK
+            );
         } catch (Exception $e) {
-
-            return ApiResponse::errorResponse($e, 500);
+            return $this->errorResponse($e, $this->constants::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 

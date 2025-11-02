@@ -18,7 +18,7 @@ class ApiResource extends JsonResource
 
             case $this->resource instanceof ProductDraft:
 
-                if ($request->is('api/product-drafts') && $request->method() === 'POST') {
+                if ($request->is('api/product-draft') && $request->method() === 'POST') {
                     return [
                         'id'              => $this->id,
                         'product_name'    => $this->product_name,
@@ -34,7 +34,7 @@ class ApiResource extends JsonResource
                     ];
                 }
 
-                if ($request->is('api/product-drafts/*') && $request->method() === 'PUT') {
+                if ($request->is('api/product-draft/*') && $request->method() === 'PUT') {
                     info($request->method());
                     return [
                         'id'              => $this->id,
@@ -51,7 +51,7 @@ class ApiResource extends JsonResource
                     ];
                 }
 
-                if ($request->is('api/product-drafts/*') && $request->method() === 'GET') {
+                if ($request->is('api/product-draft/*') && $request->method() === 'GET') {
                     info($request->method());
                     return [
                         'id'              => $this->id,
@@ -76,7 +76,7 @@ class ApiResource extends JsonResource
                     ];
                 }
 
-                if ($request->is('api/product-drafts/{id}') && $request->method() === 'DELETE') {
+                if ($request->is('api/product-draft/{id}') && $request->method() === 'DELETE') {
                     return [
                         'id'              => $this->id,
                         'product_name'    => $this->product_name,

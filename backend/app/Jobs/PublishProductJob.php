@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Constants\AppConstants;
 use App\Http\Response\ApiResponse;
 use App\Models\ProductDraft;
 use App\Models\ProductPublished;
@@ -20,6 +21,9 @@ class PublishProductJob implements ShouldQueue
     protected $draftId;
     protected $created_by_id;
 
+    public int $tries = 3;
+    public int $backoff = 10;
+
     public function __construct($draftId, $created_by_id)
     {
         $this->draftId = $draftId;
@@ -37,24 +41,53 @@ class PublishProductJob implements ShouldQueue
             return;
         }
 
-        ProductPublished::create([
-            'product_name'    => $draft->product_name,
-            'ws_code'         => $draft->ws_code,
-            'category_id'     => $draft->category_id,
-            'product_draft_id'   => $this->draftId,
-            'combination'     => $draft->combination,
-            'is_assured'      => $draft->is_assured,
-            'is_live'         => $draft->is_live,
-            'is_discontinued' => $draft->is_discontinued,
-            'is_active'       => $draft->is_active,
-            'created_by_id'   => $this->created_by_id,
-        ]);
-              Log::info("Published product created for draft ID: " . $this->draftId);
+       $requiredFields = [
+                AppConstants::PRODUCT_NAME,
+                AppConstants::WS_CODE,
+                AppConstants::CATEGORY_ID,
+                AppConstants::CATEGORY_NAME,
+                AppConstants::ACTIVE,
+                AppConstants::COMBINATION,
+                AppConstants::ASSURED,
+                AppConstants::CREATED_BY_ID,
+                AppConstants::DISCONTINUTED,
+                AppConstants::LIVE,
+            ];
+
+            foreach ($requiredFields as $field) {
+                if (empty($draft->{$field})) {
+                    Log::error("Missing or null field '{$field}' in draft ID: {$this->draftId}");
+                    throw new Exception("Draft has missing required field: {$field}");
+                }
+            }
+
+           
+            ProductPublished::create([
+                AppConstants::PRODUCT_NAME     => $draft->product_name,
+                AppConstants::WS_CODE          => $draft->ws_code,
+                AppConstants::CATEGORY_ID      => $draft->category_id,
+                AppConstants::DRAFT_ID         => $this->draftId,
+                AppConstants::COMBINATION      => $draft->combination,
+                AppConstants::ASSURED          => $draft->is_assured,
+                AppConstants::LIVE             => $draft->is_live,
+                AppConstants::DISCONTINUTED    => $draft->is_discontinued,
+                AppConstants::ACTIVE           => $draft->is_active,
+                AppConstants::CREATED_BY_ID    => $this->created_by_id,
+            ]);
+
+            Log::info("Published product created for draft ID: " . $this->draftId);
         
         } catch (Exception $e) {
             throw $e;
         }
         
     }
+
+    public function failed(Exception $exception): void
+    {
+        Log::error("❌ PublishProductJob FAILED for draft ID: {$this->draftId}. Reason: {$exception->getMessage()}");
+
+    }
+
 
 }

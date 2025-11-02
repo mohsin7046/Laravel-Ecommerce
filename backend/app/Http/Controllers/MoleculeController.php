@@ -2,128 +2,127 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\UserRequest;
+use App\Constants\AppConstants;
+use App\Http\Requests\MoleculeRequest;
 use App\Http\Resources\ApiResource;
-use App\Http\Response\ApiResponse;
+use App\Http\Services\MoleculeService;
 use App\Http\Services\SearchService;
 use App\Models\Molecule;
 use Exception;
 use Illuminate\Database\QueryException;
-use Illuminate\Http\Request;
+
 
 class MoleculeController extends Controller
 {
     protected $molecule;
     protected $searchService;
-
-    public function __construct(Molecule $molecule)
+  
+    public function __construct(MoleculeService $molecule)
     {
         $this->molecule = $molecule;
         $this->searchService = new SearchService('Molecule');
-    }
 
-    public function index()
+        parent::__construct(app('App\Constants\AppConstants'));
+    }   
+
+    public function store(MoleculeRequest $request)
     {
-        try {
-            $molecules = $this->molecule->whereNull('deleted_at')->get();
+        try { 
+            $requestData = $request->validated();
 
-            $data = ApiResource::make($molecules[0]);
+            $requestData[AppConstants::CREATED_BY_ID] = auth()->id();
 
-            return ApiResponse::successResponse("Molecule list fetched successfully", $data);
+            $data = $this->molecule->createMolecule($requestData);
+
+            return $this->successResponse(
+                AppConstants::MOLECULE_CREATE_SUCCESS,
+                $data,
+                AppConstants::HTTP_CREATED
+            );
+
         } catch (Exception $e) {
-            return ApiResponse::errorResponse($e, 500);
+            return $this->errorResponse($e, AppConstants::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
-   
-    public function store(UserRequest $request)
+    public function show(MoleculeRequest $request)
     {
         try {
 
-            $requestData = $request->all();
-            $requestData['created_by_id'] = auth()->id();
+            $id = $request->validated()['id'];
+            
+            $data = $this->molecule->getMoleculeById($id);
 
-            $molecule = $this->molecule->create($requestData);
-
-            $data = new ApiResource($molecule);
-
-            return ApiResponse::successResponse("successfully created molecule", $data, 201);
+            return $this->successResponse(
+                AppConstants::MOLECULE_FETCH_SUCCESS,
+                $data,
+                AppConstants::HTTP_OK
+            );
         } catch (Exception $e) {
-            return ApiResponse::errorResponse($e, 500);
-        }
-    }
-
-    public function show(string $id)
-    {
-        try {
-            $molecule = $this->molecule->where('id', $id)->whereNull('deleted_at')->firstOrFail();
-
-            $data = new ApiResource($molecule);
-
-            return ApiResponse::successResponse("Molecule details fetched successfully", $data);
-        } catch (Exception $e) {
-            return ApiResponse::errorResponse($e, 500);
+            return $this->errorResponse($e, AppConstants::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
 
-
-    public function update(UserRequest $request, string $id)
+   public function update(MoleculeRequest $request)
     {
         try {
-            info("controller");
-            $molecule = $this->molecule->where('id', $id)->whereNull('deleted_at')->firstOrFail();
+            $id = $request->validated()['id'];
+            $requestData = $request->validated();
 
-            $updateData = $request->only(['molecule_name', 'is_active']);
-            $updateData['updated_by_id'] = auth()->id();
+            $updateData = [
+                AppConstants::MOLECULE_NAME=>$requestData[AppConstants::MOLECULE_NAME],
+                AppConstants::ACTIVE=>$requestData[AppConstants::ACTIVE],
+            ];
 
-            $molecule->update($updateData);
+            $updateData[AppConstants::UPDATED_BY_ID] = auth()->id();
 
-            $data = new ApiResource($molecule->fresh());
+            $data = $this->molecule->updateMolecule($id, $updateData);
 
-            return ApiResponse::successResponse("Molecule updated successfully", $data);
-        } catch (Exception $e) {
-            return ApiResponse::errorResponse($e, 500);
-        } catch (QueryException $e) {
-            return ApiResponse::errorResponse($e, 500);
+            return $this->successResponse(
+                AppConstants::MOLECULE_UPDATE_SUCCESS,
+                $data,
+                AppConstants::HTTP_OK
+            );
+        } catch (QueryException|Exception $e) {
+            return $this->errorResponse($e, AppConstants::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
 
-    public function destroy(string $id)
+   public function destroy(Molecule $request,string $id)
     {
         try {
-            $molecule = $this->molecule->where('id', $id)->whereNull('deleted_at')->firstOrFail();
+            $this->molecule->deleteMolecule($id);
 
-            $molecule->update([
-                'deleted_at' => now(),
-                'updated_by_id' => auth()->id()
-            ]);
-
-            return ApiResponse::successResponse("Molecule deleted successfully", null, 204);
+            return $this->successResponse(
+                AppConstants::MOLECULE_DELETE_SUCCESS,
+                null,
+                AppConstants::HTTP_OK
+            );
         } catch (Exception $e) {
-            return ApiResponse::errorResponse($e, 500);
+            return $this->errorResponse($e, AppConstants::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 
-     public function searchMolecule(Request $request)
-    {
-        try {
+    //  public function searchMolecule(Request $request)
+    // {
+    //     try {
 
-            $searchTerm = $request->input('q', '');
-            $filters = [];
-            if ($request->has('is_active')) {
-                $filters['is_active'] = $request->input('is_active');
-            }
+    //         $searchTerm = $request->input('q', '');
+    //         $filters = [];
+    //         if ($request->has('is_active')) {
+    //             $filters['is_active'] = $request->input('is_active');
+    //         }
 
-            $results = $this->searchService->search($searchTerm, $filters);
+    //         $results = $this->searchService->search($searchTerm, $filters);
 
-           return ApiResponse::successResponse('Fetch sucessfully',$results,200);
+    //        return ApiResponse::successResponse('Fetch sucessfully',$results,200);
            
-        } catch (Exception $e) {
-            return ApiResponse::errorResponse($e,500);
-        }
-    }
+    //     } catch (Exception $e) {
+    //         return ApiResponse::errorResponse($e,500);
+    //     }
+    // }
 
 
 }

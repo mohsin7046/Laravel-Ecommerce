@@ -8,16 +8,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ProductDraft extends Model
-{
-    use HasFactory;
+{ 
+    use HasFactory,SoftDeletes;
 
      protected $fillable = [
         'product_name', 'ws_code', 'category_id', 'combination',
         'is_assured', 'is_live', 'is_discontinued', 'is_active',
         'created_by_id', 'updated_by_id', 'deleted_at'
     ];
+
 
     protected $casts = [
         'is_assured' => 'boolean',

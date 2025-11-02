@@ -3,9 +3,7 @@
 namespace App\Http\Services;
 
 use Exception;
-use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 
 class SearchService 
 {

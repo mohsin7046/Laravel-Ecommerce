@@ -2,92 +2,80 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Response\ApiResponse;
+use App\Http\Requests\AuthRequest;
 use Illuminate\Http\Request;
-use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Exception;
-use Illuminate\Support\Facades\Hash;
-use Laravel\Sanctum\PersonalAccessToken;
+
+use App\Http\Services\AuthService;
 
 class AuthController extends Controller
 {
-    public function register(Request $request)
+    protected $authService;
+
+    public function __construct(AuthService $service)
     {
-        try {
-           $data = $request->validate([
-            'username' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:6',
-        ]);
-
-        $data['password'] = Hash::make($data['password']);
-
-        $user = User::create($data);
-
-         return ApiResponse::successResponse('User registered successfully',$user);
-         
-        } catch (ValidationException $e) {
-            return ApiResponse::errorResponse($e);
-        }
-        catch (Exception $e) {
-            return ApiResponse::errorResponse($e);
-        }
-        
+        parent::__construct(app('App\Constants\AppConstants'));
+        $this->authService = $service;
     }
 
-    public function login(Request $request)
+    public function register(AuthRequest $request)
     {
         try {
-            $data = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required'
-        ]);
-        $user = User::where('email', $data['email'])->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
-            return response()->json(['message' => 'Invalid credentials'], 401);
-        }
-        
-        $token = $user->createToken('auth_token')->plainTextToken;
+            $data = $request->validated();
 
-        $data = ['token' => $token,'user' => $user];
+            $user = $this->authService->registerService($data);
 
-         return ApiResponse::successResponse('Login successful',$data);
+            return $this->successResponse(
+                $this->constants::REGISTER_SUCCESS,
+                $user,
+                $this->constants::HTTP_CREATED
+            );
 
         } catch (ValidationException $e) {
-            return ApiResponse::errorResponse($e);
+            return $this->errorResponse($e, $this->constants::HTTP_BAD_REQUEST);
         } catch (Exception $e) {
-            return ApiResponse::errorResponse($e);
+            return $this->errorResponse($e, $this->constants::HTTP_INTERNAL_SERVER_ERROR);
         }
-        
     }
-    public function logout(Request $request)
+
+    public function login(AuthRequest $request)
     {
-
         try {
-             $token = null;
-        
-        $authorizationHeader = $request->header('Authorization');
 
-        if ($authorizationHeader && str_starts_with($authorizationHeader, 'Bearer ')) {
-            $token = substr($authorizationHeader, 7);
-        }
-        
-        if ($token) {
-            $accessToken = PersonalAccessToken::findToken($token);
-            if ($accessToken) {
-                $accessToken->delete(); 
-            }
-        }
-       
-        return ApiResponse::successResponse('Logged out successfully');
+             $data = $request->validated();
+
+            $data = $this->authService->loginService($data);
+
+            return $this->successResponse(
+                $this->constants::LOGIN_SUCCESS,
+                $data,
+                $this->constants::HTTP_OK
+            );
 
         } catch (ValidationException $e) {
-            return ApiResponse::errorResponse($e);
+            return $this->errorResponse($e, $this->constants::HTTP_BAD_REQUEST);
         } catch (Exception $e) {
-            return ApiResponse::errorResponse($e);
+            return $this->errorResponse($e, $this->constants::HTTP_INTERNAL_SERVER_ERROR);
         }
-        
-       
+    }
+
+    public function logout(AuthRequest $request)
+    { 
+        try {
+
+            $request->user()->currentAccessToken()->delete();
+
+            return $this->successResponse(
+                $this->constants::LOGOUT_SUCCESS,
+                null,
+                $this->constants::HTTP_OK
+            );
+
+        } catch (ValidationException $e) {
+            return $this->errorResponse($e, $this->constants::HTTP_BAD_REQUEST);
+        } catch (Exception $e) {
+            return $this->errorResponse($e, $this->constants::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 }
