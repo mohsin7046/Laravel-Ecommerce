@@ -10,20 +10,33 @@ use App\Http\Services\SearchService;
 use App\Models\Molecule;
 use Exception;
 use Illuminate\Database\QueryException;
-
+use Illuminate\Http\Request;
 
 class MoleculeController extends Controller
 {
     protected $molecule;
-    protected $searchService;
   
     public function __construct(MoleculeService $molecule)
     {
         $this->molecule = $molecule;
-        $this->searchService = new SearchService('Molecule');
 
         parent::__construct(app('App\Constants\AppConstants'));
     }   
+
+    public function index(Request $request){
+         try {
+             $data = $this->molecule->getAllMoleculewithSerachFilter($request);
+
+             return $this->successResponse(
+                AppConstants::MOLECULE_FETCH_SUCCESS,
+                $data,
+                AppConstants::HTTP_CREATED
+            );
+         }  catch (Exception $e) {
+            return $this->errorResponse($e, AppConstants::HTTP_INTERNAL_SERVER_ERROR);
+        }
+       
+    }
 
     public function store(MoleculeRequest $request)
     {

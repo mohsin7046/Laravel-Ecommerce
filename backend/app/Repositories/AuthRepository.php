@@ -11,11 +11,11 @@ class AuthRepository extends BaseRepository implements AuthRepositoryInterface{
         parent::__construct($model);
     }
 
-    public function findUserByEmail(string $email): User{
-        return $this->findByEmail( $email);
+    public function findUserByEmail(string $email){
+        return $this->findByEmail($email);
     }
 
-    public function register(array $data): User{
+    public function register(array $data){
         return $this->createData($data);
     }
 

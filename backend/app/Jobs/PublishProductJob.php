@@ -33,19 +33,20 @@ class PublishProductJob implements ShouldQueue
     public function handle(): void
     {
         try {
-            
-        $draft = ProductDraft::find($this->draftId);
- 
-        if (!$draft) {
-            Log::warning("Draft not found for ID: " . $this->draftId);
-            return;
-        }
 
-       $requiredFields = [
+            $draft = ProductDraft::find($this->draftId);
+
+            if (!$draft) {
+                Log::warning("Draft not found for ID: " . $this->draftId);
+                return;
+            }
+
+
+            $requiredFields = [
                 AppConstants::PRODUCT_NAME,
                 AppConstants::WS_CODE,
                 AppConstants::CATEGORY_ID,
-                AppConstants::CATEGORY_NAME,
+                AppConstants::CATEGORY_ID,
                 AppConstants::ACTIVE,
                 AppConstants::COMBINATION,
                 AppConstants::ASSURED,
@@ -55,13 +56,13 @@ class PublishProductJob implements ShouldQueue
             ];
 
             foreach ($requiredFields as $field) {
-                if (empty($draft->{$field})) {
+                if (!isset($draft->{$field})) {
                     Log::error("Missing or null field '{$field}' in draft ID: {$this->draftId}");
                     throw new Exception("Draft has missing required field: {$field}");
                 }
             }
 
-           
+
             ProductPublished::create([
                 AppConstants::PRODUCT_NAME     => $draft->product_name,
                 AppConstants::WS_CODE          => $draft->ws_code,
@@ -76,18 +77,13 @@ class PublishProductJob implements ShouldQueue
             ]);
 
             Log::info("Published product created for draft ID: " . $this->draftId);
-        
         } catch (Exception $e) {
             throw $e;
         }
-        
     }
 
     public function failed(Exception $exception): void
     {
         Log::error("❌ PublishProductJob FAILED for draft ID: {$this->draftId}. Reason: {$exception->getMessage()}");
-
     }
-
-
 }

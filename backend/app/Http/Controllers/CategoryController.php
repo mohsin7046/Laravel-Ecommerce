@@ -7,7 +7,7 @@ use App\Http\Resources\ApiResource;
 use App\Http\Services\CategoryService ;
 
 use Exception;
-
+use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
@@ -15,8 +15,24 @@ class CategoryController extends Controller
 
     public function __construct(CategoryService $category)
     {
-         parent::__construct(app('App\Constants\AppConstants'));
+        parent::__construct(app('App\Constants\AppConstants'));
         $this->categories= $category;
+    }
+
+    public function index(Request $request){
+         try {
+             $data = $this->categories->getAllCategorywithSerachFilter($request);
+
+             return $this->successResponse(
+                $this->constants::CATEGORY_FETCH_SUCCESS,
+                $data,
+                 $this->constants::HTTP_CREATED
+            );
+
+         }  catch (Exception $e) {
+            return $this->errorResponse($e,  $this->constants::HTTP_INTERNAL_SERVER_ERROR);
+        }
+       
     }
 
     

@@ -28,11 +28,12 @@ class ProductPublishRepository extends BaseRepository implements ProductPublishR
     }
 
     public function getPublishById(int $id,$relations): ProductPublished{
-        return $this->find($id,$relations);
+        $data = $this->find($id,$relations);
+        return $data;
     }
 
-    public function getDraftsByDraftId(int $draftId): ?ProductPublished{
-        return $this->model->where('product_draft_id',$draftId)->first();
+    public function getPublishByDraftId(int $draftId): ?ProductPublished{
+        return $this->model->where('product_draft_id',$draftId)->whereNull('deleted_at')->first();
     }
 
 }

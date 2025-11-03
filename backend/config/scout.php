@@ -1,6 +1,9 @@
 <?php
 
+use App\Models\Category;
 use App\Models\Molecule;
+use App\Models\ProductDraft;
+use App\Models\ProductPublished;
 
 return [
 
@@ -143,8 +146,16 @@ return [
         'key' => env('MEILISEARCH_KEY'),
         'index-settings' => [
             Molecule::class => [
-                'filterableAttributes' => ['is_active'],
-                'sortableAttributes' => ['created_at']
+                'filterableAttributes' => ['is_active']
+            ],
+            ProductDraft::class => [
+                'filterableAttributes' => ['is_assured', 'is_live', 'is_discontinued', 'is_active']
+            ],
+            ProductPublished::class => [
+               'filterableAttributes' => ['is_assured', 'is_live', 'is_discontinued', 'is_active']
+            ],
+            Category::class => [
+                'filterableAttributes' => ['is_active']
             ]
         ],
     ],

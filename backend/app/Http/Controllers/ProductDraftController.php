@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProductDraftRequest;
 use App\Http\Resources\ApiResource;
+use App\Http\Resources\ProductDraftResource;
 use App\Http\Services\ProductDraftService;
 use Exception;
+use Illuminate\Http\Request;
 
 class ProductDraftController extends Controller
 {
@@ -18,24 +20,21 @@ class ProductDraftController extends Controller
         $this->draft = $draft;
     }
 
-    // public function index()
-    // {
-    //     try {
-    //         $products = $this->draft
-    //             ->whereNull('deleted_at')
-    //             ->get();
+    public function index(Request $request){
+         try {
+             $data = $this->draft->getAllDraftwithSerachFilter($request);
 
-    //         $data = ApiResource::collection($products);
+             return $this->successResponse(
+                $this->constants::PRODUCT_DRAFT_FETCHED,
+                $data,
+                 $this->constants::HTTP_CREATED
+            );
 
-    //         return ApiResponse::successResponse('Product drafts fetched successfully',$products);
-
-    //     } catch (Exception $e) {
-
-    //         return ApiResponse::errorResponse($e);
-
-    //     }
-    // }
-
+         }  catch (Exception $e) {
+            return $this->errorResponse($e,  $this->constants::HTTP_INTERNAL_SERVER_ERROR);
+        }
+       
+    }
 
     public function store(ProductDraftRequest $request)
     {
@@ -63,8 +62,9 @@ class ProductDraftController extends Controller
             $id = $request->validated()['id'];
 
             $product = $this->draft->getProductDraftById($id,['images', 'molecules']);
+            
 
-            $data = new ApiResource($product);
+            $data = new ProductDraftResource($product);
 
             return $this->successResponse(
                 $this->constants::PRODUCT_DRAFT_FETCHED,

@@ -4,14 +4,18 @@ namespace App\Http\Services;
 
 use App\Http\Resources\ProductDraftResource;
 use App\Repositories\ProductDraftRepositoryInterface;
+use Exception;
 
 class ProductDraftService extends BaseService
 {
     protected $productDraft;
+    protected $searchService;
+
     public function __construct(ProductDraftRepositoryInterface $productDraft)
     {
         $this->productDraft = $productDraft;
         parent::__construct(app('App\Constants\AppConstants'));
+        $this->searchService = new SearchService('ProductDraft');
     }
 
     public function getProductDraftById($id, array $relations = [])
@@ -52,7 +56,6 @@ class ProductDraftService extends BaseService
             }
         }
 
-
         $data = new ProductDraftResource($createdDraft);
 
         return $data;
@@ -60,16 +63,16 @@ class ProductDraftService extends BaseService
 
     public function updateProductDraft($requestData, $id)
     {
-    
+
         $data = [
-             'id'              => $id,
+            'id'              => $id,
             $this->constants::PRODUCT_NAME     => $requestData[$this->constants::PRODUCT_NAME],
             $this->constants::CATEGORY_ID      => $requestData[$this->constants::CATEGORY_ID] ?? null,
             $this->constants::ASSURED          => $requestData[$this->constants::ASSURED] ?? false,
             $this->constants::LIVE             => $requestData[$this->constants::LIVE] ?? false,
             $this->constants::DISCONTINUTED    => $requestData[$this->constants::DISCONTINUTED] ?? false,
             $this->constants::ACTIVE           => $requestData[$this->constants::ACTIVE] ?? false,
-             $this->constants::UPDATED_BY_ID => auth()->id(),
+            $this->constants::UPDATED_BY_ID => auth()->id(),
             $this->constants::MOLECULE_NAME => $requestedData->molecules_id ?? [],
             $this->constants::IMAGES => $requestedData->images ?? []
         ];
@@ -103,5 +106,37 @@ class ProductDraftService extends BaseService
     {
         $this->getProductDraftById($id, []);
         return $this->productDraft->deleteDraft($id);
+    }
+
+    public function getAllDraftwithSerachFilter($request)
+    {
+        try {
+            $query = $request->q ?? '';
+        
+            $possibleFilters = [
+                $this->constants::ASSURED,
+                $this->constants::LIVE,
+                $this->constants::DISCONTINUTED,
+                $this->constants::ACTIVE,
+            ];
+
+            $filters = [];
+
+            foreach ($possibleFilters as $filterKey) {
+                if ($request->has($filterKey)) {
+                    $filters[$filterKey] = filter_var($request->$filterKey, FILTER_VALIDATE_BOOLEAN);
+                }
+            }
+
+            $results = $this->searchService->search($query, $filters);
+
+
+            $data = ProductDraftResource::collection($results);
+
+            return $data;
+
+        } catch (Exception $e) {
+            throw $e;
+        }
     }
 }

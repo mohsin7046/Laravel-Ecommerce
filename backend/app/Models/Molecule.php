@@ -20,11 +20,16 @@ class Molecule extends Model
         'updated_at' => 'datetime:Y-m-d H:i:s',
     ];
 
+    public function searchableAs(): string
+    {
+        return 'molecule_index';
+    }
+
     public function toSearchableArray(): array
     {
         return [
             'molecule_name' => $this->molecule_name,
-            'is_active' => $this->is_active,
+
         ];
     }
 

@@ -11,15 +11,15 @@ class ProductDraftRepository extends BaseRepository implements ProductDraftRepos
         parent::__construct($model);
     }
  
-    public function createDraft(array $data): ProductDraft{
+    public function createDraft(array $data){
         return $this->createData($data);
     }
 
-    public function updateDraft($id,array $data): ProductDraft{
+    public function updateDraft($id,array $data){
         return $this->updateData($id,$data);
     }
 
-    public function deleteDraft($id): bool{
+    public function deleteDraft($id){
         $molecule = $this->find($id);
         if ($molecule) {
             return $molecule->delete();
@@ -27,8 +27,9 @@ class ProductDraftRepository extends BaseRepository implements ProductDraftRepos
         return false;
     }
 
-    public function getDraftById(int $id,array $relations): ProductDraft{
-        return $this->find($id,$relations);
+    public function getDraftById(int $id,array $relations){
+        $data = $this->find($id,$relations);
+        return $data;
     }
 
 }   

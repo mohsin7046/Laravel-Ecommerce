@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProductPublishedRequest;
 use App\Http\Resources\ApiResource;
+use App\Http\Resources\ProductPublishResource;
 use App\Http\Response\ApiResponse;
 use App\Http\Services\ProductPublishService;
 use App\Jobs\PublishProductJob;
@@ -25,25 +26,27 @@ class ProductPublishedController extends Controller
         parent::__construct(app('App\Constants\AppConstants'));
     } 
 
-    // public function index()
-    // {
-    //     try {
-    //         $products = $this->published
-    //             ->whereNull('deleted_at')
-    //             ->get();
+    public function index(Request $request){
+         try {
+             $data = $this->published->getAllPublishwithSerachFilter($request);
 
-    //         $data = ApiResource::collection($products);
+             return $this->successResponse(
+                $this->constants::PRODUCT_PUBLISH_FETCHED,
+                $data,
+                 $this->constants::HTTP_CREATED
+            );
 
-    //         return ApiResponse::successResponse('Product publish fetched successfully', $data);
-    //     } catch (Exception $e) {
-    //         return ApiResponse::errorResponse($e);
-    //     }
-    // }
+         }  catch (Exception $e) {
+            return $this->errorResponse($e,  $this->constants::HTTP_INTERNAL_SERVER_ERROR);
+        }
+       
+    }
 
 
     public function store(ProductPublishedRequest $request)
     {
         try {
+            
            $draftId = $request->validated()['draft_id'];
            $userId = auth()->id();
 
@@ -69,8 +72,8 @@ class ProductPublishedController extends Controller
 
             $product = $this->published->getProductPublishById($id, ['draft.images', 'draft.molecules']);
 
-            $data = new ApiResource($product);
-
+            $data = new ProductPublishResource($product);
+            
             return $this->successResponse($this->constants::PRODUCT_PUBLISH_FETCHED, $data);
 
         } catch (Exception $e) {
@@ -102,7 +105,7 @@ class ProductPublishedController extends Controller
 
             return $this->successResponse(
                 $this->constants::PRODUCT_PUBLISH_DELETED,
-                $data,
+                new ProductPublishResource($data),
                 $this->constants::HTTP_OK
             );
         } catch (Exception $e) {

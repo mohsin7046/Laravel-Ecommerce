@@ -13,4 +13,5 @@ class BaseService {
     //pagination service
     //common methods for services can be added here like above
     
+    
 }

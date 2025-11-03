@@ -10,10 +10,12 @@ use Exception;
 class ProductPublishService extends BaseService
 {
     protected $productPublish;
+    protected $searchService;
     public function __construct(ProductPublishRepositoryInterface $productPublish)
     {
         $this->productPublish = $productPublish;
         parent::__construct(app('App\Constants\AppConstants'));
+         $this->searchService = new SearchService('ProductPublished');
     }
 
     public function getProductPublishById($id, array $relations = [])
@@ -21,12 +23,13 @@ class ProductPublishService extends BaseService
         return $this->productPublish->getPublishById($id, $relations);
     }
 
-    public function createProductPublish( $draftId,  $userId)
+    public function createProductPublish($draftId,$userId)
     {
 
-        $published = $this->getDraftsByDraftId($draftId);
+        $published = $this->getPublishesByDraftId($draftId);
 
-        if (!$published) {
+    
+        if ($published) {
             throw new Exception($this->constants::PRODUCT_ALREADY_PUBLISHED, 400);
         }
 
@@ -41,13 +44,16 @@ class ProductPublishService extends BaseService
     public function updateProductPublish(int $id, $requestData)
     {
         $data = [
-            'product_name'    => $requestData->product_name,
-            'category_id'     => $requestData->category_id,
-            'is_assured'      => $requestData->is_assured,
-            'is_live'         => $requestData->is_live,
-            'is_discontinued' => $requestData->is_discontinued,
-            'is_active'       => $requestData->is_active,
-            'updated_by_id'   => auth()->id(),
+             'id'              => $id,
+            $this->constants::PRODUCT_NAME     => $requestData[$this->constants::PRODUCT_NAME],
+            $this->constants::CATEGORY_ID      => $requestData[$this->constants::CATEGORY_ID] ?? null,
+            $this->constants::ASSURED          => $requestData[$this->constants::ASSURED] ?? false,
+            $this->constants::LIVE             => $requestData[$this->constants::LIVE] ?? false,
+            $this->constants::DISCONTINUTED    => $requestData[$this->constants::DISCONTINUTED] ?? false,
+            $this->constants::ACTIVE           => $requestData[$this->constants::ACTIVE] ?? false,
+             $this->constants::UPDATED_BY_ID => auth()->id(),
+            $this->constants::MOLECULE_NAME => $requestedData[$this->constants::MOLECULE_ID] ?? [],
+            $this->constants::IMAGES => $requestedData[$this->constants::IMAGES] ?? []
         ];
 
         $this->productPublish->updatePublish($id, $data);
@@ -55,16 +61,16 @@ class ProductPublishService extends BaseService
         $product = $this->getProductPublishById($id,['category', 'molecules', 'images']);
         $product->molecules()->delete();
 
-        if ($requestData->filled('molecules_id')) {
+        if (!empty($requestData[$this->constants::MOLECULE_ID] )) {
             $product->syncMolecules($requestData->molecules_id);
         }
 
-        if ($requestData->has('images') && is_array($requestData->images)) {
+        if (empty($requestData[$this->constants::IMAGES ]) && is_array($requestData[$this->constants::IMAGES ])) {
             $product->images()->delete();
             foreach ($requestData->images as $index => $imageUrl) {
                 $product->images()->create([
-                    'image_url' => $imageUrl,
-                    'position'  => $index,
+                    $this->constants::IMAGE_URL => $imageUrl,
+                    $this->constants::POSITION  => $index,
                 ]);
             }
         }
@@ -85,8 +91,36 @@ class ProductPublishService extends BaseService
         return $this->productPublish->deletePublish($id);
     }
 
-    public function getDraftsByDraftId(int $id)
+    public function getPublishesByDraftId(int $id)
     {
-        return $this->productPublish->getDraftsByDraftId($id);
+        return $this->productPublish->getPublishByDraftId($id);
+    }
+
+    public function getAllPublishwithSerachFilter($request){
+        try {
+    
+           $query = $request->q ?? '';
+        
+            $possibleFilters = [
+                $this->constants::ASSURED,
+                $this->constants::LIVE,
+                $this->constants::DISCONTINUTED,
+                $this->constants::ACTIVE,
+            ];
+
+            $filters = [];
+
+            foreach ($possibleFilters as $filterKey) {
+                if ($request->has($filterKey)) {
+                    $filters[$filterKey] = filter_var($request->$filterKey, FILTER_VALIDATE_BOOLEAN);
+                }
+            }
+            $results = $this->searchService->search($query, $filters);
+
+            return $results;
+
+        } catch (Exception $e) {
+            throw $e;
+        }
     }
 }

@@ -9,10 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use App\Models\ProductMolecule;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Scout\Searchable;
 
 class ProductPublished extends Model
 {
-    use HasFactory;
+    use HasFactory,SoftDeletes,Searchable;
 
     protected $fillable = [
         'product_name',
@@ -35,6 +37,24 @@ class ProductPublished extends Model
         'is_discontinued' => 'boolean',
         'is_active' => 'boolean',
     ];
+
+    public function searchableAs(): string
+    {
+        return 'publish_index';
+    }
+
+    public function toSearchableArray(): array
+    {
+        return [
+            'product_name' => $this->product_name,
+            'ws_code' => $this->is_active,
+            'combination'=>$this->combination,
+            'is_assured'=>$this->is_assured,
+            'is_live'=>$this->is_live,
+            'is_discontinued'=>$this->is_discontinued,
+            'is_active'=>$this->is_active,
+        ];
+    }
 
     public function category(): BelongsTo
     {

@@ -20,9 +20,9 @@ class BaseRepository
         return $this->model->with($relations)->get($columns);
     }
 
-    public function find($id, $relations = [], $columns = ['*'])
+    public function find($id, $relations = [])
     {
-        return $this->model->with($relations)->find($id, $columns);
+        return $this->model->with($relations)->find($id);
     }
 
     public function freshData($id)

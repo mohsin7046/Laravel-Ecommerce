@@ -24,8 +24,9 @@ class ProductPublishedRequest extends BaseRequest
             ], 
 
             AppConstants::ROUTE_NAME_UPDATE_PRODUCT_PUBLISH => [
+                'id'  => 'required|integer|exists:product_publisheds,id',
                 AppConstants::PRODUCT_NAME   => 'nullable|string|max:255',
-                AppConstants::CATEGORY_NAME  => 'nullable|integer|exists:categories,id',
+                AppConstants::CATEGORY_ID  => 'nullable|integer|exists:categories,id',
                 AppConstants::MOLECULE_ID    => 'nullable|array',
                 AppConstants::MOLECULE_ID.'*' => 'exists:molecules,id',
                 AppConstants::ASSURED        => 'boolean',

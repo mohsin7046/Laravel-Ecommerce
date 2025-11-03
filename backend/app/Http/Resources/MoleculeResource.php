@@ -30,6 +30,7 @@ class MoleculeResource extends JsonResource
                 AppConstants::MOLECULE_NAME  => $this->molecule_name,
                 AppConstants::ACTIVE => $this->is_active,
             ],
+           
 
             default => []
         };

@@ -9,10 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Scout\Searchable;
 
 class ProductDraft extends Model
 { 
-    use HasFactory,SoftDeletes;
+    use HasFactory,SoftDeletes,Searchable;
 
      protected $fillable = [
         'product_name', 'ws_code', 'category_id', 'combination',
@@ -27,6 +28,24 @@ class ProductDraft extends Model
         'is_discontinued' => 'boolean',
         'is_active' => 'boolean',
     ];
+
+     public function searchableAs(): string
+    {
+        return 'draft_index';
+    }
+
+    public function toSearchableArray(): array
+    {
+        return [
+            'product_name' => $this->product_name,
+            'ws_code' => $this->is_active,
+            'combination'=>$this->combination,
+            'is_assured'=>$this->is_assured,
+            'is_live'=>$this->is_live,
+            'is_discontinued'=>$this->is_discontinued,
+            'is_active'=>$this->is_active,
+        ];
+    }
 
     public function category():BelongsTo
     {
